@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🚗 수송수단 분류 게임</title>
+<style>
+  :root {
+    --land:#e67e22; --sea:#2980b9; --air:#16a085; --space:#8e44ad;
+    --land-light:#fef0e0; --sea-light:#e8f4fc; --air-light:#e0f5f1; --space-light:#f3ecfb;
+    --card-bg:#ffffff; --shadow:0 4px 12px rgba(0,0,0,0.12);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'Noto Sans KR',sans-serif;background:#f0f4f8;min-height:100vh;}
+
+  /* ── HEADER ── */
+  .header{
+    background:linear-gradient(135deg,#1a252f,#2c3e50,#34495e);
+    color:#fff;padding:16px 20px;display:flex;align-items:center;gap:14px;
+    box-shadow:0 3px 10px rgba(0,0,0,0.3);
+  }
+  .header-back{
+    background:rgba(255,255,255,0.15);border:none;color:#fff;
+    padding:8px 14px;border-radius:8px;cursor:pointer;font-size:14px;
+    transition:background .2s;white-space:nowrap;
+  }
+  .header-back:hover{background:rgba(255,255,255,0.28);}
+  .header-title{font-size:1.25rem;font-weight:700;flex:1;}
+  .header-score{
+    background:rgba(255,215,0,0.2);border:1px solid rgba(255,215,0,0.5);
+    border-radius:20px;padding:6px 16px;font-size:0.95rem;font-weight:600;
+    color:#ffd700;white-space:nowrap;
+  }
+
+  /* ── INSTRUCTION BANNER ── */
+  .instruction{
+    background:linear-gradient(90deg,#3498db,#2980b9);
+    color:#fff;text-align:center;padding:12px 20px;font-size:0.95rem;
+    letter-spacing:0.02em;
+  }
+  .instruction span{font-weight:700;font-size:1.05rem;}
+
+  /* ── PROGRESS ── */
+  .progress-wrap{padding:10px 20px;background:#fff;border-bottom:1px solid #e0e0e0;}
+  .progress-bar-bg{background:#e0e0e0;border-radius:99px;height:10px;overflow:hidden;}
+  .progress-bar-fill{
+    height:100%;background:linear-gradient(90deg,#27ae60,#2ecc71);
+    border-radius:99px;transition:width .4s ease;width:0%;
+  }
+  .progress-label{font-size:0.8rem;color:#666;margin-top:4px;text-align:right;}
+
+  /* ── CARD POOL ── */
+  .pool-section{padding:16px 20px;}
+  .pool-title{
+    font-size:1rem;font-weight:700;color:#2c3e50;margin-bottom:12px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .pool-title::before{content:'🃏';font-size:1.2rem;}
+  .card-pool{
+    display:flex;flex-wrap:wrap;gap:10px;
+    min-height:80px;padding:14px;
+    background:#fff;border-radius:14px;box-shadow:var(--shadow);
+    border:2px dashed #bdc3c7;transition:border-color .2s;
+  }
+  .card-pool.drag-over{border-color:#3498db;background:#eaf4fb;}
+
+  /* ── TRANSPORT CARD ── */
+  .t-card{
+    background:var(--card-bg);border-radius:12px;
+    padding:10px 14px;cursor:grab;
+    box-shadow:0 2px 8px rgba(0,0,0,0.10);
+    border:2px solid transparent;
+    display:flex;align-items:center;gap:8px;
+    font-size:0.9rem;font-weight:600;color:#2c3e50;
+    transition:transform .18s,box-shadow .18s,opacity .18s;
+    user-select:none;
+    touch-action:none;
+  }
+  .t-card:hover{transform:translateY(-3px);box-shadow:0 6px 18px rgba(0,0,0,0.18);}
+  .t-card.dragging{opacity:0.4;transform:scale(0.96);}
+  .t-card .card-emoji{font-size:1.5rem;line-height:1;}
+  .t-card.correct{
+    border-color:#27ae60;background:#eafaf1;
+    animation:correctBounce .4s ease;
+  }
+  .t-card.wrong{
+    border-color:#e74c3c;background:#fdf2f2;
+    animation:wrongShake .35s ease;
+  }
+  @keyframes correctBounce{0%{transform:scale(1)}40%{transform:scale(1.1)}100%{transform:scale(1)}}
+  @keyframes wrongShake{0%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}100%{transform:translateX(0)}}
+
+  /* ── DROP ZONES ── */
+  .zones-grid{
+    display:grid;grid-template-columns:1fr 1fr;
+    gap:14px;padding:0 20px 20px;
+  }
+  @media(max-width:600px){.zones-grid{grid-template-columns:1fr;}}
+  .drop-zone{
+    background:#fff;border-radius:16px;
+    box-shadow:var(--shadow);
+    border:3px solid #e0e0e0;
+    min-height:160px;
+    transition:border-color .2s,background .2s,transform .1s;
+    overflow:hidden;
+  }
+  .drop-zone.drag-over{transform:scale(1.015);}
+
+  .zone-header{
+    padding:12px 16px;display:flex;align-items:center;gap:10px;
+    font-weight:700;font-size:1rem;color:#fff;
+  }
+  .zone-header .zone-icon{font-size:1.6rem;}
+  .zone-header .zone-count{
+    margin-left:auto;background:rgba(255,255,255,0.25);
+    border-radius:99px;padding:2px 10px;font-size:0.82rem;
+  }
+
+  .zone-land .zone-header{background:var(--land);}
+  .zone-sea  .zone-header{background:var(--sea);}
+  .zone-air  .zone-header{background:var(--air);}
+  .zone-space .zone-header{background:var(--space);}
+
+  .zone-land{border-color:var(--land);}
+  .zone-sea {border-color:var(--sea);}
+  .zone-air {border-color:var(--air);}
+  .zone-space{border-color:var(--space);}
+
+  .zone-land.drag-over{background:var(--land-light);}
+  .zone-sea.drag-over {background:var(--sea-light);}
+  .zone-air.drag-over {background:var(--air-light);}
+  .zone-space.drag-over{background:var(--space-light);}
+
+  .zone-cards{
+    padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;min-height:90px;
+  }
+  .zone-hint{
+    width:100%;text-align:center;color:#bdc3c7;font-size:0.82rem;
+    padding:20px 0;pointer-events:none;
+  }
+
+  /* ── RESULT MODAL ── */
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(0,0,0,0.6);
+    display:flex;align-items:center;justify-content:center;
+    z-index:1000;opacity:0;pointer-events:none;transition:opacity .3s;
+  }
+  .modal-overlay.show{opacity:1;pointer-events:all;}
+  .modal-box{
+    background:#fff;border-radius:24px;padding:36px 32px;
+    max-width:400px;width:90%;text-align:center;
+    transform:scale(0.85);transition:transform .3s;
+    box-shadow:0 20px 60px rgba(0,0,0,0.25);
+  }
+  .modal-overlay.show .modal-box{transform:scale(1);}
+  .modal-emoji{font-size:4rem;margin-bottom:12px;display:block;}
+  .modal-title{font-size:1.5rem;font-weight:800;color:#2c3e50;margin-bottom:8px;}
+  .modal-score{font-size:2.5rem;font-weight:900;margin:14px 0;}
+  .modal-msg{font-size:0.95rem;color:#666;line-height:1.6;margin-bottom:20px;}
+  .modal-btn{
+    background:linear-gradient(135deg,#3498db,#2980b9);
+    color:#fff;border:none;border-radius:12px;
+    padding:12px 30px;font-size:1rem;font-weight:700;
+    cursor:pointer;transition:transform .18s,box-shadow .18s;
+    margin:6px;
+  }
+  .modal-btn:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(52,152,219,0.4);}
+  .modal-btn.retry{background:linear-gradient(135deg,#e67e22,#d35400);}
+  .modal-btn.retry:hover{box-shadow:0 6px 18px rgba(230,126,34,0.4);}
+
+  /* ── WRONG ANSWER HINT ── */
+  .hint-banner{
+    display:none;position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+    background:#e74c3c;color:#fff;padding:10px 22px;border-radius:99px;
+    font-size:0.9rem;font-weight:600;z-index:500;
+    box-shadow:0 4px 16px rgba(231,76,60,0.4);
+    animation:slideUp .3s ease;
+  }
+  @keyframes slideUp{from{transform:translateX(-50%) translateY(20px);opacity:0}to{transform:translateX(-50%) translateY(0);opacity:1}}
+
+  /* ── STAR RAIN ── */
+  .star{
+    position:fixed;pointer-events:none;z-index:2000;
+    font-size:1.4rem;animation:fall linear forwards;
+  }
+  @keyframes fall{
+    0%{opacity:1;transform:translateY(-10px) rotate(0deg);}
+    100%{opacity:0;transform:translateY(100vh) rotate(720deg);}
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <button class="header-back" onclick="goHome()">← 홈으로</button>
+  <div class="header-title">🚗 수송수단 분류 게임</div>
+  <div class="header-score" id="scoreBoard">✅ 0 / 20</div>
+</div>
+
+<!-- INSTRUCTION -->
+<div class="instruction">
+  <span>아래 수송수단 카드를</span>를 알맞은 분류 영역으로 <span>드래그하여 놓으세요!</span>
+</div>
+
+<!-- PROGRESS -->
+<div class="progress-wrap">
+  <div class="progress-bar-bg">
+    <div class="progress-bar-fill" id="progressFill"></div>
+  </div>
+  <div class="progress-label" id="progressLabel">0개 완료 / 20개</div>
+</div>
+
+<!-- CARD POOL -->
+<div class="pool-section">
+  <div class="pool-title">분류할 수송수단 카드</div>
+  <div class="card-pool" id="cardPool"
+    ondragover="onDragOver(event,'pool')"
+    ondragleave="onDragLeave(event,'pool')"
+    ondrop="onDrop(event,'pool')">
+  </div>
+</div>
+
+<!-- DROP ZONES -->
+<div class="zones-grid">
+  <div class="drop-zone zone-land" id="zone-land"
+    ondragover="onDragOver(event,'land')"
+    ondragleave="onDragLeave(event,'land')"
+    ondrop="onDrop(event,'land')">
+    <div class="zone-header">
+      <span class="zone-icon">🛣️</span>
+      육상 수송수단
+      <span class="zone-count" id="cnt-land">0/8</span>
+    </div>
+    <div class="zone-cards" id="cards-land">
+      <div class="zone-hint">여기에 드래그하세요</div>
+    </div>
+  </div>
+
+  <div class="drop-zone zone-sea" id="zone-sea"
+    ondragover="onDragOver(event,'sea')"
+    ondragleave="onDragLeave(event,'sea')"
+    ondrop="onDrop(event,'sea')">
+    <div class="zone-header">
+      <span class="zone-icon">🌊</span>
+      해상 수송수단
+      <span class="zone-count" id="cnt-sea">0/5</span>
+    </div>
+    <div class="zone-cards" id="cards-sea">
+      <div class="zone-hint">여기에 드래그하세요</div>
+    </div>
+  </div>
+
+  <div class="drop-zone zone-air" id="zone-air"
+    ondragover="onDragOver(event,'air')"
+    ondragleave="onDragLeave(event,'air')"
+    ondrop="onDrop(event,'air')">
+    <div class="zone-header">
+      <span class="zone-icon">☁️</span>
+      항공 수송수단
+      <span class="zone-count" id="cnt-air">0/4</span>
+    </div>
+    <div class="zone-cards" id="cards-air">
+      <div class="zone-hint">여기에 드래그하세요</div>
+    </div>
+  </div>
+
+  <div class="drop-zone zone-space" id="zone-space"
+    ondragover="onDragOver(event,'space')"
+    ondragleave="onDragLeave(event,'space')"
+    ondrop="onDrop(event,'space')">
+    <div class="zone-header">
+      <span class="zone-icon">🌌</span>
+      우주 수송수단
+      <span class="zone-count" id="cnt-space">0/3</span>
+    </div>
+    <div class="zone-cards" id="cards-space">
+      <div class="zone-hint">여기에 드래그하세요</div>
+    </div>
+  </div>
+</div>
+
+<!-- HINT BANNER -->
+<div class="hint-banner" id="hintBanner"></div>
+
+<!-- RESULT MODAL -->
+<div class="modal-overlay" id="resultModal">
+  <div class="modal-box">
+    <span class="modal-emoji" id="modalEmoji">🏆</span>
+    <div class="modal-title" id="modalTitle">분류 완료!</div>
+    <div class="modal-score" id="modalScore"></div>
+    <div class="modal-msg" id="modalMsg"></div>
+    <div>
+      <button class="modal-btn retry" onclick="resetGame()">🔄 다시 도전</button>
+      <button class="modal-btn" onclick="goHome()">🏠 홈으로</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════
+   DATA
+═══════════════════════════════════════════════ */
+const CARDS = [
+  // 육상 (8)
+  {id:'car',   emoji:'🚗', name:'자동차',    type:'land'},
+  {id:'bus',   emoji:'🚌', name:'버스',      type:'land'},
+  {id:'truck', emoji:'🚛', name:'트럭',      type:'land'},
+  {id:'train', emoji:'🚆', name:'기차',      type:'land'},
+  {id:'metro', emoji:'🚇', name:'지하철',    type:'land'},
+  {id:'ktx',   emoji:'🚄', name:'고속철도',  type:'land'},
+  {id:'moto',  emoji:'🏍️', name:'오토바이',  type:'land'},
+  {id:'bike',  emoji:'🚲', name:'자전거',    type:'land'},
+  // 해상 (5)
+  {id:'cargo', emoji:'🚢', name:'화물선',    type:'sea'},
+  {id:'ferry', emoji:'⛴️', name:'여객선',    type:'sea'},
+  {id:'tanker',emoji:'🛢️', name:'유조선',    type:'sea'},
+  {id:'fish',  emoji:'🎣', name:'어선',      type:'sea'},
+  {id:'sub',   emoji:'🤿', name:'잠수함',    type:'sea'},
+  // 항공 (4)
+  {id:'plane', emoji:'✈️', name:'여객기',    type:'air'},
+  {id:'heli',  emoji:'🚁', name:'헬리콥터',  type:'air'},
+  {id:'drone', emoji:'🛸', name:'드론',      type:'air'},
+  {id:'cargo2',emoji:'🛩️', name:'화물기',    type:'air'},
+  // 우주 (3)
+  {id:'rocket',emoji:'🚀', name:'로켓',      type:'space'},
+  {id:'shuttle',emoji:'🛸', name:'우주선',   type:'space'},
+  {id:'sat',   emoji:'📡', name:'인공위성',  type:'space'},
+];
+
+const ZONE_TARGETS = {land:8, sea:5, air:4, space:3};
+const zoneCorrect  = {land:0, sea:0, air:0, space:0};
+let correctTotal = 0;
+let draggingId = null;
+let touchCard  = null;
+let touchClone = null;
+
+/* ═══════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════ */
+function initGame() {
+  correctTotal = 0;
+  Object.keys(zoneCorrect).forEach(k => zoneCorrect[k] = 0);
+
+  const pool = document.getElementById('cardPool');
+  pool.innerHTML = '';
+
+  // Shuffle
+  const shuffled = [...CARDS].sort(() => Math.random() - 0.5);
+  shuffled.forEach(c => pool.appendChild(makeCard(c)));
+
+  // Clear zones
+  ['land','sea','air','space'].forEach(z => {
+    document.getElementById('cards-' + z).innerHTML =
+      '<div class="zone-hint">여기에 드래그하세요</div>';
+    document.getElementById('cnt-' + z).textContent = '0/' + ZONE_TARGETS[z];
+  });
+
+  updateProgress();
+}
+
+function makeCard(c) {
+  const div = document.createElement('div');
+  div.className = 't-card';
+  div.id = 'card-' + c.id;
+  div.dataset.type = c.type;
+  div.dataset.cardId = c.id;
+  div.innerHTML = `<span class="card-emoji">${c.emoji}</span>${c.name}`;
+  div.draggable = true;
+
+  // Desktop drag
+  div.addEventListener('dragstart', e => {
+    draggingId = c.id;
+    setTimeout(() => div.classList.add('dragging'), 0);
+  });
+  div.addEventListener('dragend', () => {
+    div.classList.remove('dragging');
+    draggingId = null;
+  });
+
+  // Touch drag
+  div.addEventListener('touchstart', onTouchStart, {passive:false});
+  div.addEventListener('touchmove',  onTouchMove,  {passive:false});
+  div.addEventListener('touchend',   onTouchEnd,   {passive:false});
+
+  return div;
+}
+
+/* ═══════════════════════════════════════════════
+   DESKTOP DRAG & DROP
+═══════════════════════════════════════════════ */
+function onDragOver(e, zone) {
+  e.preventDefault();
+  const el = zone === 'pool'
+    ? document.getElementById('cardPool')
+    : document.getElementById('zone-' + zone);
+  el.classList.add('drag-over');
+}
+function onDragLeave(e, zone) {
+  const el = zone === 'pool'
+    ? document.getElementById('cardPool')
+    : document.getElementById('zone-' + zone);
+  el.classList.remove('drag-over');
+}
+function onDrop(e, zone) {
+  e.preventDefault();
+  onDragLeave(e, zone);
+  if (!draggingId) return;
+  if (zone === 'pool') { returnToPool(draggingId); return; }
+  handleDrop(draggingId, zone);
+}
+
+/* ═══════════════════════════════════════════════
+   TOUCH DRAG & DROP
+═══════════════════════════════════════════════ */
+function onTouchStart(e) {
+  if (e.touches.length !== 1) return;
+  touchCard = e.currentTarget;
+  draggingId = touchCard.dataset.cardId;
+
+  // Create floating clone
+  const rect = touchCard.getBoundingClientRect();
+  touchClone = touchCard.cloneNode(true);
+  touchClone.style.cssText = `
+    position:fixed;z-index:9999;opacity:0.85;pointer-events:none;
+    width:${rect.width}px;
+    left:${rect.left}px;top:${rect.top}px;
+    transform:scale(1.08);box-shadow:0 8px 24px rgba(0,0,0,0.25);
+    transition:none;`;
+  document.body.appendChild(touchClone);
+  touchCard.style.opacity = '0.3';
+  e.preventDefault();
+}
+function onTouchMove(e) {
+  if (!touchClone) return;
+  const t = e.touches[0];
+  touchClone.style.left = (t.clientX - touchClone.offsetWidth/2) + 'px';
+  touchClone.style.top  = (t.clientY - touchClone.offsetHeight/2) + 'px';
+  e.preventDefault();
+}
+function onTouchEnd(e) {
+  if (!touchClone || !touchCard) return;
+  const t = e.changedTouches[0];
+  touchClone.remove(); touchClone = null;
+  touchCard.style.opacity = '';
+  touchCard = null;
+
+  // Find drop target
+  const zones = ['land','sea','air','space'];
+  let dropped = false;
+  for (const z of zones) {
+    const el = document.getElementById('zone-' + z);
+    const r = el.getBoundingClientRect();
+    if (t.clientX >= r.left && t.clientX <= r.right &&
+        t.clientY >= r.top  && t.clientY <= r.bottom) {
+      handleDrop(draggingId, z);
+      dropped = true;
+      break;
+    }
+  }
+  if (!dropped) {
+    const pool = document.getElementById('cardPool');
+    const r = pool.getBoundingClientRect();
+    if (t.clientX >= r.left && t.clientX <= r.right &&
+        t.clientY >= r.top  && t.clientY <= r.bottom) {
+      // already in pool or return
+    }
+  }
+  draggingId = null;
+}
+
+/* ═══════════════════════════════════════════════
+   DROP LOGIC
+═══════════════════════════════════════════════ */
+function handleDrop(cardId, zone) {
+  const card = document.getElementById('card-' + cardId);
+  if (!card) return;
+
+  const cardType = card.dataset.type;
+  const zoneCards = document.getElementById('cards-' + zone);
+
+  // Remove hint
+  const hint = zoneCards.querySelector('.zone-hint');
+  if (hint) hint.remove();
+
+  zoneCards.appendChild(card);
+  card.draggable = true;
+
+  if (cardType === zone) {
+    // CORRECT
+    card.classList.add('correct');
+    card.draggable = false;
+    card.style.cursor = 'default';
+    zoneCorrect[zone]++;
+    correctTotal++;
+    document.getElementById('cnt-' + zone).textContent =
+      zoneCorrect[zone] + '/' + ZONE_TARGETS[zone];
+    updateProgress();
+    if (correctTotal === 20) setTimeout(showResult, 500);
+  } else {
+    // WRONG — shake then return
+    card.classList.add('wrong');
+    showHint(`❌ "${card.querySelector('.card-emoji').textContent + card.textContent.trim()}" 은(는) 여기가 아니에요!`);
+    setTimeout(() => {
+      card.classList.remove('wrong');
+      returnToPool(cardId);
+    }, 600);
+  }
+}
+
+function returnToPool(cardId) {
+  const card = document.getElementById('card-' + cardId);
+  if (!card) return;
+  const pool = document.getElementById('cardPool');
+  pool.appendChild(card);
+  // Re-check zone hints
+  ['land','sea','air','space'].forEach(z => {
+    const zc = document.getElementById('cards-' + z);
+    if (!zc.querySelector('.t-card') && !zc.querySelector('.zone-hint')) {
+      zc.innerHTML = '<div class="zone-hint">여기에 드래그하세요</div>';
+    }
+  });
+}
+
+/* ═══════════════════════════════════════════════
+   PROGRESS & SCORE
+═══════════════════════════════════════════════ */
+function updateProgress() {
+  const pct = (correctTotal / 20) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = `${correctTotal}개 완료 / 20개`;
+  document.getElementById('scoreBoard').textContent = `✅ ${correctTotal} / 20`;
+}
+
+/* ═══════════════════════════════════════════════
+   HINT BANNER
+═══════════════════════════════════════════════ */
+let hintTimer = null;
+function showHint(msg) {
+  const b = document.getElementById('hintBanner');
+  b.textContent = msg;
+  b.style.display = 'block';
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => { b.style.display = 'none'; }, 2200);
+}
+
+/* ═══════════════════════════════════════════════
+   RESULT
+═══════════════════════════════════════════════ */
+function showResult() {
+  launchStars();
+  const modal = document.getElementById('resultModal');
+  document.getElementById('modalScore').textContent = '20 / 20 ✅';
+  document.getElementById('modalEmoji').textContent = '🏆';
+  document.getElementById('modalTitle').textContent = '완벽 분류 성공!';
+  document.getElementById('modalMsg').innerHTML =
+    '수송수단 20종을 모두 정확하게 분류했어요!<br>수송수단의 종류를 완벽히 이해했군요! 🎉';
+  modal.classList.add('show');
+}
+
+function launchStars() {
+  const emojis = ['🎉','⭐','🌟','✨','🎊','🏆','🚀','🚗','✈️','🚢'];
+  for (let i = 0; i < 40; i++) {
+    setTimeout(() => {
+      const s = document.createElement('div');
+      s.className = 'star';
+      s.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+      s.style.left = Math.random()*100 + 'vw';
+      s.style.top = '-30px';
+      s.style.animationDuration = (1.5 + Math.random()*2) + 's';
+      document.body.appendChild(s);
+      setTimeout(() => s.remove(), 3500);
+    }, i * 60);
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   NAV
+═══════════════════════════════════════════════ */
+function resetGame() {
+  document.getElementById('resultModal').classList.remove('show');
+  initGame();
+}
+function goHome() {
+  const base = '<?= baseUrl ?>';
+  window.location.href = base;
+}
+
+/* ── START ── */
+initGame();
+</script>
+</body>
+</html>

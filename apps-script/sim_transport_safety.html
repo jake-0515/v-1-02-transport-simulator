@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🛡️ 수송 안전 시뮬레이터</title>
+<style>
+  :root {
+    --land:#e67e22;--sea:#2980b9;--air:#16a085;--space:#8e44ad;
+    --ok:#27ae60;--ng:#e74c3c;
+    --shadow:0 4px 14px rgba(0,0,0,0.12);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'Noto Sans KR',sans-serif;background:#f0f4f8;min-height:100vh;}
+
+  /* ── HEADER ── */
+  .header{
+    background:linear-gradient(135deg,#1a252f,#2c3e50,#34495e);
+    color:#fff;padding:16px 20px;display:flex;align-items:center;gap:14px;
+    box-shadow:0 3px 10px rgba(0,0,0,0.3);
+  }
+  .header-back{
+    background:rgba(255,255,255,0.15);border:none;color:#fff;
+    padding:8px 14px;border-radius:8px;cursor:pointer;font-size:14px;
+    transition:background .2s;
+  }
+  .header-back:hover{background:rgba(255,255,255,0.28);}
+  .header-title{font-size:1.2rem;font-weight:700;flex:1;}
+  .header-score{
+    background:rgba(255,215,0,0.2);border:1px solid rgba(255,215,0,0.5);
+    border-radius:20px;padding:6px 16px;font-size:0.9rem;font-weight:600;
+    color:#ffd700;white-space:nowrap;
+  }
+
+  /* ── PROGRESS ── */
+  .prog-wrap{background:#fff;border-bottom:1px solid #e0e0e0;padding:10px 20px;}
+  .prog-top{display:flex;justify-content:space-between;font-size:0.82rem;color:#666;margin-bottom:6px;}
+  .prog-bg{background:#e0e0e0;border-radius:99px;height:10px;overflow:hidden;}
+  .prog-fill{height:100%;border-radius:99px;transition:width .4s ease;
+    background:linear-gradient(90deg,#27ae60,#2ecc71);}
+
+  /* ── CATEGORY TABS ── */
+  .cat-tabs{
+    display:flex;gap:0;overflow-x:auto;background:#fff;
+    border-bottom:2px solid #e0e0e0;padding:0 12px;
+  }
+  .cat-tab{
+    flex:none;padding:12px 18px;font-size:0.9rem;font-weight:600;
+    color:#888;border:none;background:none;cursor:pointer;
+    border-bottom:3px solid transparent;margin-bottom:-2px;
+    transition:color .2s,border-color .2s;white-space:nowrap;
+  }
+  .cat-tab.active-land {color:var(--land);border-color:var(--land);}
+  .cat-tab.active-sea  {color:var(--sea); border-color:var(--sea);}
+  .cat-tab.active-air  {color:var(--air); border-color:var(--air);}
+  .cat-tab.active-space{color:var(--space);border-color:var(--space);}
+
+  /* ── SCENARIO CARD ── */
+  .scenario-wrap{padding:20px;max-width:680px;margin:0 auto;}
+  .scenario-card{
+    background:#fff;border-radius:20px;box-shadow:var(--shadow);
+    overflow:hidden;margin-bottom:16px;
+  }
+
+  .scenario-top{
+    padding:20px 24px 16px;
+    border-left:6px solid var(--accent-color, #e67e22);
+  }
+  .scenario-num{
+    font-size:0.78rem;font-weight:700;color:#aaa;text-transform:uppercase;
+    letter-spacing:.06em;margin-bottom:8px;
+  }
+  .scenario-situation{
+    font-size:1rem;font-weight:700;color:#2c3e50;line-height:1.55;
+    margin-bottom:14px;
+  }
+  .scenario-question{
+    background:#f8f9fa;border-radius:10px;padding:14px 16px;
+    font-size:0.95rem;color:#555;line-height:1.5;
+    border:1px solid #e9ecef;
+  }
+  .scenario-question strong{color:#2c3e50;}
+
+  /* ── OX BUTTONS ── */
+  .ox-row{display:flex;gap:12px;padding:0 24px 20px;}
+  .ox-btn{
+    flex:1;border:none;border-radius:14px;padding:16px;
+    font-size:2rem;font-weight:900;cursor:pointer;
+    transition:transform .18s,box-shadow .18s,background .18s;
+    box-shadow:var(--shadow);
+  }
+  .ox-btn.o-btn{background:#eafaf1;color:#27ae60;}
+  .ox-btn.x-btn{background:#fdf2f2;color:#e74c3c;}
+  .ox-btn:hover{transform:translateY(-3px);box-shadow:0 8px 22px rgba(0,0,0,0.15);}
+  .ox-btn:disabled{cursor:not-allowed;transform:none;}
+  .ox-btn.selected-correct{background:var(--ok);color:#fff;}
+  .ox-btn.selected-wrong{background:var(--ng);color:#fff;}
+  .ox-btn.dim{opacity:0.35;}
+
+  /* ── FEEDBACK ── */
+  .feedback-panel{
+    margin:0 24px 20px;border-radius:12px;padding:14px 16px;
+    display:none;font-size:0.9rem;line-height:1.55;
+    border-left:5px solid;
+  }
+  .feedback-panel.correct{
+    background:#eafaf1;border-color:#27ae60;color:#1e8449;display:block;
+  }
+  .feedback-panel.wrong{
+    background:#fdf2f2;border-color:#e74c3c;color:#c0392b;display:block;
+  }
+  .feedback-icon{font-size:1.3rem;margin-right:6px;vertical-align:middle;}
+  .feedback-next{
+    display:block;margin:10px auto 0;background:#2c3e50;color:#fff;
+    border:none;border-radius:8px;padding:8px 22px;font-size:0.88rem;
+    cursor:pointer;transition:background .2s;
+  }
+  .feedback-next:hover{background:#1a252f;}
+
+  /* ── RESULT MODAL ── */
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(0,0,0,0.6);
+    display:flex;align-items:center;justify-content:center;
+    z-index:1000;opacity:0;pointer-events:none;transition:opacity .3s;
+  }
+  .modal-overlay.show{opacity:1;pointer-events:all;}
+  .modal-box{
+    background:#fff;border-radius:24px;padding:36px 28px;
+    max-width:420px;width:92%;text-align:center;
+    transform:scale(0.85);transition:transform .3s;
+    box-shadow:0 20px 60px rgba(0,0,0,0.25);
+  }
+  .modal-overlay.show .modal-box{transform:scale(1);}
+  .modal-emoji{font-size:3.5rem;display:block;margin-bottom:10px;}
+  .modal-title{font-size:1.4rem;font-weight:800;color:#2c3e50;margin-bottom:10px;}
+  .modal-score{font-size:2.4rem;font-weight:900;margin:14px 0;}
+  .score-color-s{color:#27ae60;} .score-color-a{color:#2980b9;}
+  .score-color-b{color:#e67e22;} .score-color-c{color:#e74c3c;}
+  .modal-detail{
+    display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0;
+  }
+  .modal-detail-item{
+    background:#f8f9fa;border-radius:10px;padding:10px 8px;font-size:0.82rem;
+    color:#555;
+  }
+  .modal-detail-item strong{display:block;font-size:1.1rem;color:#2c3e50;margin-bottom:2px;}
+  .modal-msg{font-size:0.9rem;color:#666;line-height:1.6;margin-bottom:16px;}
+  .modal-btn{
+    background:linear-gradient(135deg,#3498db,#2980b9);
+    color:#fff;border:none;border-radius:12px;
+    padding:11px 26px;font-size:0.95rem;font-weight:700;
+    cursor:pointer;margin:5px;transition:transform .18s,box-shadow .18s;
+  }
+  .modal-btn:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(52,152,219,.4);}
+  .modal-btn.retry{background:linear-gradient(135deg,#e67e22,#d35400);}
+
+  /* ── STARS ── */
+  .star{position:fixed;pointer-events:none;z-index:2000;font-size:1.4rem;animation:fall linear forwards;}
+  @keyframes fall{0%{opacity:1;transform:translateY(-10px) rotate(0deg);}100%{opacity:0;transform:translateY(100vh) rotate(720deg);}}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <button class="header-back" onclick="goHome()">← 홈으로</button>
+  <div class="header-title">🛡️ 수송 안전 시뮬레이터</div>
+  <div class="header-score" id="hdrScore">⭕❌ 0점</div>
+</div>
+
+<!-- PROGRESS -->
+<div class="prog-wrap">
+  <div class="prog-top">
+    <span id="progText">문제 1 / 20</span>
+    <span id="progScore">정답 0 / 오답 0</span>
+  </div>
+  <div class="prog-bg"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+</div>
+
+<!-- CATEGORY TABS -->
+<div class="cat-tabs" id="catTabs">
+  <button class="cat-tab" id="tab-land" onclick="filterCat('land')">🛣️ 육상</button>
+  <button class="cat-tab" id="tab-sea"  onclick="filterCat('sea')">🌊 해상</button>
+  <button class="cat-tab" id="tab-air"  onclick="filterCat('air')">✈️ 항공</button>
+  <button class="cat-tab" id="tab-space" onclick="filterCat('space')">🚀 우주</button>
+  <button class="cat-tab" id="tab-all"  onclick="filterCat('all')">📋 전체</button>
+</div>
+
+<!-- SCENARIO AREA -->
+<div class="scenario-wrap" id="scenarioWrap"></div>
+
+<!-- RESULT MODAL -->
+<div class="modal-overlay" id="resultModal">
+  <div class="modal-box">
+    <span class="modal-emoji" id="mEmoji">🏆</span>
+    <div class="modal-title" id="mTitle">결과</div>
+    <div class="modal-score" id="mScore"></div>
+    <div class="modal-detail" id="mDetail"></div>
+    <div class="modal-msg" id="mMsg"></div>
+    <div>
+      <button class="modal-btn retry" onclick="resetGame()">🔄 다시 도전</button>
+      <button class="modal-btn" onclick="goHome()">🏠 홈으로</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════
+   QUESTION DATA  (20 scenarios — OX quiz)
+═══════════════════════════════════════════════ */
+const QUESTIONS = [
+  /* ── 육상 ── */
+  {id:1, cat:'land',
+   situation:'친구들과 버스를 타고 현장 학습을 가게 되었어요.',
+   question:'버스가 출발하기 전에 <strong>안전벨트를 매지 않아도</strong> 된다. (OX)',
+   answer:'X',
+   explain:'버스를 포함한 모든 차량에서 안전벨트 착용은 의무입니다. 급정거 시 부상을 막는 가장 중요한 안전 수칙이에요.'},
+  {id:2, cat:'land',
+   situation:'기차역 승강장에서 기차를 기다리고 있어요.',
+   question:'기차가 들어올 때 <strong>안전선 안쪽</strong>에서 기다려야 한다. (OX)',
+   answer:'O',
+   explain:'기차가 고속으로 진입할 때 강한 바람이 생겨 선 밖에 서있는 사람을 위험하게 할 수 있어요. 반드시 노란 안전선 안쪽에서 대기해야 합니다.'},
+  {id:3, cat:'land',
+   situation:'자전거를 타고 등교하려고 해요.',
+   question:'자전거를 탈 때 <strong>헬멧과 보호대</strong>를 꼭 착용해야 한다. (OX)',
+   answer:'O',
+   explain:'자전거 사고 시 머리 부상이 가장 위험합니다. 헬멧 착용으로 뇌 손상 위험을 85%까지 줄일 수 있어요.'},
+  {id:4, cat:'land',
+   situation:'자동차를 타고 고속도로를 달리고 있어요.',
+   question:'고속도로에서는 갑자기 차를 세우고 <strong>갓길에서 걸어다녀도</strong> 안전하다. (OX)',
+   answer:'X',
+   explain:'고속도로 갓길은 매우 위험합니다. 차가 고속으로 달리기 때문에 사고 위험이 크고, 긴급 상황에서는 삼각대를 설치하고 가드레일 밖으로 피해야 해요.'},
+  {id:5, cat:'land',
+   situation:'지하철을 타고 하교하는 중이에요.',
+   question:'지하철 문이 닫히는 중에 <strong>무리하게 뛰어 올라타는</strong> 것은 위험하다. (OX)',
+   answer:'O',
+   explain:'닫히는 문에 끼이거나 승강장과 열차 사이에 낄 수 있어요. 다음 열차를 기다리는 것이 훨씬 안전합니다.'},
+  /* ── 해상 ── */
+  {id:6, cat:'sea',
+   situation:'가족과 함께 여객선을 타고 섬으로 여행을 가요.',
+   question:'여객선에 탑승하면 <strong>구명조끼 위치와 비상탈출구</strong>를 먼저 확인해야 한다. (OX)',
+   answer:'O',
+   explain:'비상 상황은 예고 없이 발생합니다. 탑승 즉시 구명조끼 위치, 비상구, 대피 절차를 확인하는 것이 생존의 핵심이에요.'},
+  {id:7, cat:'sea',
+   situation:'배가 출항 준비 중이에요.',
+   question:'기상 예보에서 태풍이 예상되어도, <strong>예정대로 출항</strong>하는 것이 맞다. (OX)',
+   answer:'X',
+   explain:'악천후에서의 항해는 매우 위험합니다. 기상 악화 시 운항을 취소하거나 연기하는 것이 승객과 선원 모두의 안전을 위한 올바른 결정입니다.'},
+  {id:8, cat:'sea',
+   situation:'바다에서 수영을 즐기고 있어요.',
+   question:'이안류(역파도)를 만났을 때 <strong>해안을 향해 곧장 헤엄쳐야</strong> 한다. (OX)',
+   answer:'X',
+   explain:'이안류는 해안 쪽으로 강하게 밀려오는 역방향 흐름으로, 맞서 헤엄치면 체력이 소진됩니다. 해안과 <strong>평행 방향</strong>으로 헤엄쳐 이안류에서 벗어나야 해요.'},
+  {id:9, cat:'sea',
+   situation:'선박 내에서 화재가 발생했어요.',
+   question:'화재 발생 시 <strong>엘리베이터</strong>를 이용해 빠르게 대피하는 것이 좋다. (OX)',
+   answer:'X',
+   explain:'화재 시 엘리베이터는 절대 사용하면 안 돼요. 화재로 인한 정전으로 갇힐 수 있으며, 계단을 이용해 낮은 자세로 대피해야 합니다.'},
+  {id:10, cat:'sea',
+   situation:'낚시배를 타고 바다에 나가려고 해요.',
+   question:'작은 배를 탈 때도 <strong>구명조끼</strong>를 반드시 착용해야 한다. (OX)',
+   answer:'O',
+   explain:'소형 선박은 파도에 뒤집힐 위험이 높아요. 구명조끼 착용은 익수 사고 시 생존 가능성을 크게 높여줍니다.'},
+  /* ── 항공 ── */
+  {id:11, cat:'air',
+   situation:'비행기를 타고 해외여행을 가려고 해요.',
+   question:'비행기 이륙 전 승무원의 <strong>안전 안내 방송을 주의 깊게</strong> 들어야 한다. (OX)',
+   answer:'O',
+   explain:'안전 안내에는 산소마스크 사용법, 비상구 위치, 구명조끼 착용법 등 비상 상황 생존에 필수적인 정보가 담겨 있어요.'},
+  {id:12, cat:'air',
+   situation:'비행기가 상공을 날고 있어요.',
+   question:'비행 중 안내 방송이 없으면 <strong>안전벨트를 풀고</strong> 자유롭게 이동해도 된다. (OX)',
+   answer:'X',
+   explain:'난기류는 예고 없이 발생합니다. 비행 중에는 항상 안전벨트를 착용하고, 이동이 필요할 때는 안전벨트 표시등을 확인해야 해요.'},
+  {id:13, cat:'air',
+   situation:'비행기에서 비상 착수 안내방송이 나왔어요.',
+   question:'비상 착수 시 <strong>구명조끼 충기(팽창)는 기내에서</strong> 미리 해야 한다. (OX)',
+   answer:'X',
+   explain:'구명조끼는 반드시 <strong>항공기 밖으로 나온 후</strong> 부풀려야 합니다. 기내에서 부풀리면 수몰 시 탈출구를 막아 빠져나오지 못할 수 있어요.'},
+  {id:14, cat:'air',
+   situation:'비행기가 난기류를 만나 흔들리고 있어요.',
+   question:'좌석에 앉아 <strong>양발을 바닥에 붙이고 머리를 앞으로 숙이는</strong> 자세를 취해야 한다. (OX)',
+   answer:'O',
+   explain:'충격 방어 자세(Brace Position)는 난기류나 비상 착륙 시 척추와 머리를 보호합니다. 양팔로 머리를 감싸거나 무릎에 올리는 자세도 효과적이에요.'},
+  {id:15, cat:'air',
+   situation:'드론을 공원에서 날려보려고 해요.',
+   question:'드론은 <strong>허가 없이 어느 지역에서나</strong> 자유롭게 비행할 수 있다. (OX)',
+   answer:'X',
+   explain:'공항 반경 9.3km 이내, 비행금지구역, 150m 이상 고도에서는 사전 허가가 필요합니다. 무허가 비행은 항공법 위반으로 처벌받을 수 있어요.'},
+  /* ── 우주 ── */
+  {id:16, cat:'space',
+   situation:'우주왕복선이 발사 준비를 하고 있어요.',
+   question:'발사 전 우주인들은 <strong>우주복을 반드시 착용</strong>해야 한다. (OX)',
+   answer:'O',
+   explain:'발사 및 재진입 단계에서는 감압, 고온, 화재 등 다양한 위험이 있어요. 우주복은 이 모든 상황에서 생명을 보호하는 필수 장비입니다.'},
+  {id:17, cat:'space',
+   situation:'우주 정거장에서 선외 활동(EVA)을 해요.',
+   question:'우주 공간에서는 중력이 없으므로 <strong>안전 줄 없이</strong> 이동해도 된다. (OX)',
+   answer:'X',
+   explain:'우주 공간에서 안전 줄 없이 이동하면 우주 정거장에서 분리되어 회수가 불가능합니다. 선외 활동 시에는 항상 안전 줄을 착용해야 해요.'},
+  {id:18, cat:'space',
+   situation:'우주에서 우주쓰레기 경보가 울렸어요.',
+   question:'우주쓰레기는 속도가 느려 <strong>위험하지 않다</strong>. (OX)',
+   answer:'X',
+   explain:'우주쓰레기는 초속 7~8km(총알의 10배) 속도로 이동합니다. 작은 파편도 우주선에 치명적인 손상을 줄 수 있어 매우 위험해요.'},
+  {id:19, cat:'space',
+   situation:'국제우주정거장(ISS)에서 화재가 발생했어요.',
+   question:'우주에서 화재 발생 시 <strong>진화 후 즉시 환기</strong>가 필요하다. (OX)',
+   answer:'O',
+   explain:'우주 정거장은 밀폐 공간이라 연기와 유해가스가 그대로 남아요. 화재 진압 후 환기 시스템을 가동하고 공기 성분을 점검해야 합니다.'},
+  {id:20, cat:'space',
+   situation:'로켓을 타고 대기권을 벗어나는 중이에요.',
+   question:'우주에서는 방사선을 차단하는 <strong>지구 자기장이 없어</strong> 방사선 노출 위험이 높다. (OX)',
+   answer:'O',
+   explain:'지구 자기장은 태양 및 우주 방사선을 막아줍니다. 우주에서는 이 보호막이 없어 방사선 피폭량이 지상의 수십~수백 배에 달해, 우주복과 차폐재로 보호해야 해요.'},
+];
+
+/* ═══════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════ */
+let questions = [];
+let currentIdx = 0;
+let correctCount = 0;
+let wrongCount = 0;
+let answered = [];  // per question: 'correct'|'wrong'|'pending'
+let currentCat = 'all';
+let filteredQ = [];
+
+/* ═══════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════ */
+function initGame() {
+  questions = [...QUESTIONS].sort(() => Math.random() - 0.5);
+  currentIdx = 0;
+  correctCount = 0;
+  wrongCount = 0;
+  answered = questions.map(() => 'pending');
+  currentCat = 'all';
+  filteredQ = [...questions];
+  updateCatTabs();
+  renderQuestion();
+}
+
+function filterCat(cat) {
+  currentCat = cat;
+  filteredQ = cat === 'all' ? [...questions] : questions.filter(q => q.cat === cat);
+  currentIdx = 0;
+  updateCatTabs();
+  renderQuestion();
+}
+
+function updateCatTabs() {
+  ['land','sea','air','space','all'].forEach(c => {
+    const t = document.getElementById('tab-' + c);
+    t.className = 'cat-tab';
+    if (c === currentCat) t.classList.add('active-' + (c === 'all' ? 'land' : c));
+  });
+}
+
+/* ═══════════════════════════════════════════════
+   RENDER
+═══════════════════════════════════════════════ */
+function renderQuestion() {
+  const wrap = document.getElementById('scenarioWrap');
+
+  if (!filteredQ.length) {
+    wrap.innerHTML = `<div style="text-align:center;padding:40px;color:#888;font-size:1rem;">
+      이 카테고리에 문제가 없어요.</div>`;
+    return;
+  }
+
+  // Find unanswered in filteredQ
+  const unanswered = filteredQ.filter((q, i) => {
+    const globalIdx = questions.indexOf(q);
+    return answered[globalIdx] === 'pending';
+  });
+
+  if (unanswered.length === 0) {
+    // All done in this category — check if all questions done
+    if (answered.every(a => a !== 'pending')) {
+      setTimeout(showResult, 300);
+    } else {
+      wrap.innerHTML = `<div style="text-align:center;padding:40px;color:#888;font-size:1rem;">
+        이 카테고리의 문제를 모두 풀었어요! 다른 카테고리를 선택하세요.</div>`;
+    }
+    return;
+  }
+
+  const q = unanswered[0];
+  const globalIdx = questions.indexOf(q);
+  const done = questions.length - answered.filter(a => a === 'pending').length;
+
+  // Progress
+  const pct = (done / questions.length) * 100;
+  document.getElementById('progFill').style.width = pct + '%';
+  document.getElementById('progText').textContent = `문제 ${done + 1} / ${questions.length}`;
+  document.getElementById('progScore').textContent = `정답 ${correctCount} / 오답 ${wrongCount}`;
+  document.getElementById('hdrScore').textContent = `⭕ ${correctCount}  ❌ ${wrongCount}`;
+
+  const accentColor = {land:'#e67e22',sea:'#2980b9',air:'#16a085',space:'#8e44ad'}[q.cat];
+  const catLabel = {land:'🛣️ 육상',sea:'🌊 해상',air:'✈️ 항공',space:'🚀 우주'}[q.cat];
+
+  wrap.innerHTML = `
+  <div class="scenario-card" id="qcard-${q.id}">
+    <div class="scenario-top" style="--accent-color:${accentColor}">
+      <div class="scenario-num">${catLabel} &nbsp;·&nbsp; 문제 ${done + 1}/${questions.length}</div>
+      <div class="scenario-situation">📋 상황: ${q.situation}</div>
+      <div class="scenario-question">❓ ${q.question}</div>
+    </div>
+    <div class="ox-row">
+      <button class="ox-btn o-btn" id="btn-o-${q.id}" onclick="answer('${q.id}','O')">⭕<br><span style="font-size:.7rem;font-weight:600;">맞다</span></button>
+      <button class="ox-btn x-btn" id="btn-x-${q.id}" onclick="answer('${q.id}','X')">❌<br><span style="font-size:.7rem;font-weight:600;">틀리다</span></button>
+    </div>
+    <div class="feedback-panel" id="fb-${q.id}"></div>
+  </div>`;
+}
+
+/* ═══════════════════════════════════════════════
+   ANSWER
+═══════════════════════════════════════════════ */
+function answer(qid, choice) {
+  const q = questions.find(q => String(q.id) === String(qid));
+  if (!q) return;
+  const globalIdx = questions.indexOf(q);
+  if (answered[globalIdx] !== 'pending') return;
+
+  const isCorrect = choice === q.answer;
+  answered[globalIdx] = isCorrect ? 'correct' : 'wrong';
+  if (isCorrect) correctCount++; else wrongCount++;
+
+  // Button states
+  const btnO = document.getElementById('btn-o-' + qid);
+  const btnX = document.getElementById('btn-x-' + qid);
+  btnO.disabled = btnX.disabled = true;
+
+  const chosenBtn = choice === 'O' ? btnO : btnX;
+  chosenBtn.classList.add(isCorrect ? 'selected-correct' : 'selected-wrong');
+  (choice === 'O' ? btnX : btnO).classList.add('dim');
+
+  // Feedback
+  const fb = document.getElementById('fb-' + qid);
+  fb.className = 'feedback-panel ' + (isCorrect ? 'correct' : 'wrong');
+  fb.innerHTML = `
+    <span class="feedback-icon">${isCorrect ? '✅' : '❌'}</span>
+    <strong>${isCorrect ? '정답입니다!' : '오답입니다!'}</strong>
+    &nbsp; 정답: <strong>${q.answer}</strong><br>
+    <span style="font-size:0.88rem;">${q.explain}</span>
+    <button class="feedback-next" onclick="nextQuestion()">다음 문제 →</button>
+  `;
+
+  // Update header & progress immediately
+  const done = answered.filter(a => a !== 'pending').length;
+  document.getElementById('progFill').style.width = (done/questions.length*100) + '%';
+  document.getElementById('progText').textContent = `문제 ${done} / ${questions.length}`;
+  document.getElementById('progScore').textContent = `정답 ${correctCount} / 오답 ${wrongCount}`;
+  document.getElementById('hdrScore').textContent = `⭕ ${correctCount}  ❌ ${wrongCount}`;
+}
+
+function nextQuestion() {
+  if (answered.every(a => a !== 'pending')) {
+    showResult();
+  } else {
+    renderQuestion();
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   RESULT MODAL
+═══════════════════════════════════════════════ */
+function showResult() {
+  const total = questions.length;
+  const pct = Math.round(correctCount / total * 100);
+
+  let emoji, grade, msg;
+  if (pct === 100)     { emoji='🏆'; grade='S+'; msg='완벽해요! 수송 안전의 달인입니다! 어떤 상황에서도 안전하게 행동할 수 있겠어요!'; }
+  else if (pct >= 85)  { emoji='🥇'; grade='A';  msg='훌륭해요! 수송 안전 지식이 매우 높은 수준이에요. 조금만 더 공부하면 완벽해질 거예요!'; }
+  else if (pct >= 70)  { emoji='🥈'; grade='B';  msg='잘했어요! 수송 안전에 대해 기본 이해는 갖추고 있어요. 틀린 문제를 복습해 보세요.'; }
+  else if (pct >= 50)  { emoji='🥉'; grade='C';  msg='아직 부족해요. 수송 안전 수칙을 다시 공부하고 도전해 보세요!'; }
+  else                  { emoji='📖'; grade='D';  msg='더 공부가 필요해요. 홈 화면에서 수송 안전 내용을 다시 읽어보세요.'; }
+
+  const catData = {
+    land: questions.filter(q=>q.cat==='land'),
+    sea:  questions.filter(q=>q.cat==='sea'),
+    air:  questions.filter(q=>q.cat==='air'),
+    space:questions.filter(q=>q.cat==='space'),
+  };
+  const catLabels = {land:'🛣️ 육상',sea:'🌊 해상',air:'✈️ 항공',space:'🚀 우주'};
+  let detailHtml = '';
+  Object.keys(catData).forEach(c => {
+    const qs = catData[c];
+    const corr = qs.filter(q => answered[questions.indexOf(q)] === 'correct').length;
+    detailHtml += `<div class="modal-detail-item">
+      <strong>${corr}/${qs.length}</strong>${catLabels[c]}
+    </div>`;
+  });
+
+  document.getElementById('mEmoji').textContent = emoji;
+  document.getElementById('mTitle').textContent = `등급 ${grade} — ${pct}점`;
+  document.getElementById('mScore').innerHTML = `<span class="score-color-${grade.toLowerCase().replace('+','s')}">${correctCount}/${total} 정답</span>`;
+  document.getElementById('mDetail').innerHTML = detailHtml;
+  document.getElementById('mMsg').textContent = msg;
+
+  if (pct >= 85) launchStars();
+  document.getElementById('resultModal').classList.add('show');
+}
+
+function launchStars() {
+  const em = ['🎉','⭐','🌟','✨','🎊','🏆','🛡️','✅'];
+  for (let i = 0; i < 35; i++) {
+    setTimeout(() => {
+      const s = document.createElement('div');
+      s.className = 'star';
+      s.textContent = em[Math.floor(Math.random()*em.length)];
+      s.style.left = Math.random()*100+'vw';
+      s.style.top = '-30px';
+      s.style.animationDuration = (1.5+Math.random()*2)+'s';
+      document.body.appendChild(s);
+      setTimeout(()=>s.remove(),3500);
+    }, i*70);
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   NAV
+═══════════════════════════════════════════════ */
+function resetGame() {
+  document.getElementById('resultModal').classList.remove('show');
+  initGame();
+}
+function goHome() {
+  const base = '<?= baseUrl ?>';
+  window.location.href = base;
+}
+
+/* ── START ── */
+initGame();
+</script>
+</body>
+</html>

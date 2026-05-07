@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>📝 수송기술 마무리 퀴즈</title>
+<style>
+  :root{
+    --primary:#2c3e50;--accent:#3498db;--ok:#27ae60;--ng:#e74c3c;
+    --shadow:0 4px 14px rgba(0,0,0,0.11);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'Noto Sans KR',sans-serif;background:#f0f4f8;min-height:100vh;}
+
+  /* HEADER */
+  .header{
+    background:linear-gradient(135deg,#1a252f,#2c3e50,#34495e);
+    color:#fff;padding:15px 20px;display:flex;align-items:center;gap:14px;
+    box-shadow:0 3px 10px rgba(0,0,0,0.28);position:sticky;top:0;z-index:100;
+  }
+  .header-back{background:rgba(255,255,255,0.15);border:none;color:#fff;
+    padding:7px 13px;border-radius:8px;cursor:pointer;font-size:13px;transition:background .2s;}
+  .header-back:hover{background:rgba(255,255,255,0.28);}
+  .header-title{font-size:1.15rem;font-weight:700;flex:1;}
+  .header-num{
+    background:rgba(255,215,0,0.2);border:1px solid rgba(255,215,0,0.5);
+    border-radius:20px;padding:5px 14px;font-size:0.88rem;font-weight:600;
+    color:#ffd700;white-space:nowrap;
+  }
+
+  /* PROGRESS */
+  .prog{background:#fff;border-bottom:1px solid #e0e0e0;padding:10px 20px;}
+  .prog-row{display:flex;justify-content:space-between;font-size:0.8rem;color:#888;margin-bottom:5px;}
+  .prog-bg{background:#e5e5e5;border-radius:99px;height:8px;overflow:hidden;}
+  .prog-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#3498db,#2980b9);transition:width .4s;}
+
+  /* QUIZ CARD */
+  .quiz-wrap{padding:20px;max-width:680px;margin:0 auto;}
+  .quiz-card{
+    background:#fff;border-radius:20px;box-shadow:var(--shadow);
+    overflow:hidden;border-top:5px solid var(--accent);
+  }
+  .qcard-top{padding:22px 24px 18px;}
+  .qnum{font-size:0.75rem;font-weight:700;color:#aaa;letter-spacing:.06em;margin-bottom:8px;}
+  .qtag{
+    display:inline-block;font-size:0.72rem;font-weight:700;
+    border-radius:99px;padding:3px 10px;margin-left:8px;vertical-align:middle;
+  }
+  .qtag-land {background:#fef0e0;color:#e67e22;}
+  .qtag-sea  {background:#e8f4fc;color:#2980b9;}
+  .qtag-air  {background:#e0f5f1;color:#16a085;}
+  .qtag-space{background:#f3ecfb;color:#8e44ad;}
+  .qtag-gen  {background:#eaf2fb;color:#2980b9;}
+  .qtext{
+    font-size:1rem;font-weight:700;color:#2c3e50;line-height:1.6;
+    border-left:4px solid var(--accent);padding-left:12px;
+  }
+
+  /* OPTIONS */
+  .options{padding:0 24px 20px;display:flex;flex-direction:column;gap:10px;}
+  .opt-btn{
+    text-align:left;background:#f8f9fa;border:2px solid #e9ecef;
+    border-radius:12px;padding:13px 16px;font-size:0.92rem;color:#2c3e50;
+    cursor:pointer;transition:background .18s,border-color .18s,transform .15s;
+    font-family:inherit;font-weight:500;line-height:1.45;
+  }
+  .opt-btn:hover:not(:disabled){background:#eaf4fb;border-color:#3498db;transform:translateX(4px);}
+  .opt-btn:disabled{cursor:default;transform:none;}
+  .opt-btn.selected-correct{background:#eafaf1;border-color:var(--ok);color:#1e8449;font-weight:700;}
+  .opt-btn.selected-wrong  {background:#fdf2f2;border-color:var(--ng);color:#c0392b;font-weight:700;}
+  .opt-btn.show-answer     {background:#eafaf1;border-color:var(--ok);color:#1e8449;font-weight:700;}
+  .opt-label{display:inline-block;width:22px;height:22px;border-radius:50%;
+    background:var(--accent);color:#fff;font-size:0.75rem;font-weight:700;
+    text-align:center;line-height:22px;margin-right:8px;flex-shrink:0;}
+  .opt-inner{display:flex;align-items:flex-start;gap:2px;}
+
+  /* FEEDBACK */
+  .qfb{
+    margin:0 24px 20px;border-radius:12px;padding:13px 15px;
+    font-size:0.88rem;line-height:1.6;display:none;
+    border-left:5px solid;
+  }
+  .qfb.correct{background:#eafaf1;border-color:var(--ok);color:#1e8449;display:block;}
+  .qfb.wrong  {background:#fdf2f2;border-color:var(--ng);color:#c0392b;display:block;}
+  .qfb strong{font-size:0.95rem;}
+  .next-btn{
+    display:block;margin:10px auto 0;background:#2c3e50;color:#fff;
+    border:none;border-radius:8px;padding:8px 22px;font-size:0.87rem;
+    cursor:pointer;font-family:inherit;transition:background .2s;
+  }
+  .next-btn:hover{background:#1a252f;}
+
+  /* RESULT */
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(0,0,0,0.6);
+    display:flex;align-items:center;justify-content:center;
+    z-index:1000;opacity:0;pointer-events:none;transition:opacity .3s;
+  }
+  .modal-overlay.show{opacity:1;pointer-events:all;}
+  .modal-box{
+    background:#fff;border-radius:24px;padding:32px 26px;
+    max-width:430px;width:92%;text-align:center;
+    transform:scale(0.85);transition:transform .3s;
+    box-shadow:0 20px 60px rgba(0,0,0,0.25);
+  }
+  .modal-overlay.show .modal-box{transform:scale(1);}
+  .m-emoji{font-size:3.5rem;display:block;margin-bottom:8px;}
+  .m-title{font-size:1.35rem;font-weight:800;color:#2c3e50;margin-bottom:6px;}
+  .m-grade{font-size:2.5rem;font-weight:900;margin:10px 0;}
+  .m-stats{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0;
+  }
+  .m-stat{background:#f8f9fa;border-radius:10px;padding:10px 6px;}
+  .m-stat strong{display:block;font-size:1.15rem;color:#2c3e50;margin-bottom:2px;}
+  .m-stat span{font-size:0.75rem;color:#888;}
+  .m-bar-wrap{text-align:left;margin:10px 0 16px;}
+  .m-bar-label{font-size:0.8rem;color:#888;margin-bottom:4px;}
+  .m-bar-bg{background:#e5e5e5;border-radius:99px;height:12px;overflow:hidden;margin-bottom:8px;}
+  .m-bar-fill{height:100%;border-radius:99px;transition:width 1s ease .3s;}
+  .m-msg{font-size:0.88rem;color:#666;line-height:1.6;margin-bottom:16px;}
+  .m-btns .modal-btn{
+    background:linear-gradient(135deg,#3498db,#2980b9);
+    color:#fff;border:none;border-radius:12px;
+    padding:10px 24px;font-size:0.92rem;font-weight:700;
+    cursor:pointer;margin:5px;font-family:inherit;
+    transition:transform .18s,box-shadow .18s;
+  }
+  .m-btns .modal-btn:hover{transform:translateY(-2px);box-shadow:0 5px 16px rgba(52,152,219,.4);}
+  .m-btns .modal-btn.retry{background:linear-gradient(135deg,#e67e22,#d35400);}
+
+  /* STARS */
+  .star{position:fixed;pointer-events:none;z-index:2000;font-size:1.4rem;animation:fall linear forwards;}
+  @keyframes fall{0%{opacity:1;transform:translateY(-10px) rotate(0deg);}100%{opacity:0;transform:translateY(100vh) rotate(720deg);}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <button class="header-back" onclick="goHome()">← 홈으로</button>
+  <div class="header-title">📝 수송기술 마무리 퀴즈</div>
+  <div class="header-num" id="hdrNum">1 / 20</div>
+</div>
+
+<div class="prog">
+  <div class="prog-row">
+    <span id="progTxt">0% 완료</span>
+    <span id="progScore">정답 0  오답 0</span>
+  </div>
+  <div class="prog-bg"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+</div>
+
+<div class="quiz-wrap" id="quizWrap"></div>
+
+<div class="modal-overlay" id="resultModal">
+  <div class="modal-box">
+    <span class="m-emoji" id="mEmoji">🏆</span>
+    <div class="m-title" id="mTitle">퀴즈 완료!</div>
+    <div class="m-grade" id="mGrade"></div>
+    <div class="m-stats" id="mStats"></div>
+    <div class="m-bar-wrap" id="mBars"></div>
+    <div class="m-msg" id="mMsg"></div>
+    <div class="m-btns">
+      <button class="modal-btn retry" onclick="resetGame()">🔄 다시 도전</button>
+      <button class="modal-btn" onclick="goHome()">🏠 홈으로</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════
+   QUESTIONS  (20 4-choice MCQ)
+═══════════════════════════════════════════════ */
+const ALL_Q = [
+  /* 수송 개념 */
+  {id:1, cat:'gen',
+   q:'수송(Transportation)의 가장 올바른 정의는?',
+   opts:['사람이나 물건을 한 장소에서 다른 장소로 이동시키는 기술',
+         '에너지를 다른 형태로 변환하는 기술',
+         '정보를 빠르게 전달하는 통신 기술',
+         '건물이나 구조물을 만드는 건설 기술'],
+   ans:0,
+   exp:'수송은 사람·화물을 한 장소에서 다른 장소로 이동시키는 모든 활동과 기술을 말해요.'},
+  {id:2, cat:'gen',
+   q:'수송기술의 발달로 가져온 긍정적 효과가 아닌 것은?',
+   opts:['세계 무역의 확대','생활권의 확장','미세먼지 및 환경오염 증가','농산물 신선 유통 가능'],
+   ans:2,
+   exp:'환경오염 증가는 수송기술 발달의 부정적 영향입니다. 나머지는 모두 긍정적 효과예요.'},
+  /* 육상 */
+  {id:3, cat:'land',
+   q:'육상 수송수단의 특징으로 가장 옳은 것은?',
+   opts:['대부분 속도가 매우 빠르다','문전 배송이 가능하여 접근성이 높다',
+         '날씨의 영향을 거의 받지 않는다','연료비가 가장 저렴하다'],
+   ans:1,
+   exp:'육상 수송은 도로나 철도를 통해 목적지 가까이까지 이동할 수 있어 접근성이 뛰어납니다.'},
+  {id:4, cat:'land',
+   q:'고속철도(KTX)의 가장 큰 장점은?',
+   opts:['기상 영향 없음','해상 운반 가능','빠른 속도로 대도시 간 이동','연료비 무료'],
+   ans:2,
+   exp:'고속철도는 시속 300km 이상의 빠른 속도로 대도시 간을 연결하는 것이 가장 큰 장점이에요.'},
+  {id:5, cat:'land',
+   q:'1886년에 최초로 발명된 수송수단은?',
+   opts:['기차','자동차','비행기','지하철'],
+   ans:1,
+   exp:'1886년 칼 벤츠가 가솔린 엔진을 달린 최초의 자동차를 발명하였어요.'},
+  /* 해상 */
+  {id:6, cat:'sea',
+   q:'해상 수송의 가장 큰 장점은?',
+   opts:['빠른 속도','정확한 시간 준수','대량 화물의 저렴한 운반','모든 날씨에 운항 가능'],
+   ans:2,
+   exp:'선박은 한 번에 수만 톤의 화물을 운반할 수 있어 대량 화물 운송 비용이 가장 저렴합니다.'},
+  {id:7, cat:'sea',
+   q:'다음 중 해상 수송수단이 아닌 것은?',
+   opts:['화물선','여객선','헬리콥터','잠수함'],
+   ans:2,
+   exp:'헬리콥터는 항공 수송수단입니다. 화물선·여객선·잠수함은 해상 수송수단이에요.'},
+  {id:8, cat:'sea',
+   q:'세계 무역량의 약 90%를 담당하는 수송 방식은?',
+   opts:['항공 수송','육상 수송','해상 수송','파이프라인'],
+   ans:2,
+   exp:'해상 수송은 비용이 저렴하고 대량 운반이 가능해 전 세계 무역량의 약 90%를 담당해요.'},
+  /* 항공 */
+  {id:9, cat:'air',
+   q:'항공 수송의 단점에 해당하는 것은?',
+   opts:['빠른 속도','장거리 운송','높은 운송 비용','전 세계 연결'],
+   ans:2,
+   exp:'항공 수송은 가장 빠르지만 운송 비용이 다른 수단에 비해 훨씬 높습니다.'},
+  {id:10, cat:'air',
+   q:'1903년 라이트 형제가 최초로 성공한 것은?',
+   opts:['증기기관차 운행','자동차 발명','동력 비행기 비행','우주 로켓 발사'],
+   ans:2,
+   exp:'1903년 라이트 형제는 노스캐롤라이나에서 세계 최초로 동력 비행기 비행에 성공했어요.'},
+  {id:11, cat:'air',
+   q:'드론(Drone)의 활용 사례로 적합하지 않은 것은?',
+   opts:['택배 배송','농업용 방제','수중 탐사','화재 현장 관측'],
+   ans:2,
+   exp:'수중 탐사는 수중 드론(ROV)의 영역이에요. 일반 드론은 공중에서 운용됩니다.'},
+  /* 우주 */
+  {id:12, cat:'space',
+   q:'1969년 인류 최초로 달에 착륙한 우주선은?',
+   opts:['보이저 1호','아폴로 11호','스페이스X 팰컨','인터내셔널 SS'],
+   ans:1,
+   exp:'1969년 7월 20일 아폴로 11호의 닐 암스트롱이 인류 최초로 달 표면에 발을 디뎠어요.'},
+  {id:13, cat:'space',
+   q:'미래 초고속 수송수단으로 진공 튜브를 이용하는 것은?',
+   opts:['하이퍼루프','드론 택시','수소 열차','자기부상 열차'],
+   ans:0,
+   exp:'하이퍼루프는 진공에 가까운 튜브 안에서 자기력으로 캡슐을 이동시켜 시속 1,000km 이상을 목표로 해요.'},
+  /* 수송 안전 — 육상 */
+  {id:14, cat:'land',
+   q:'자동차 사고 시 가장 중요한 안전장치는?',
+   opts:['에어백','안전벨트','ABS 브레이크','후방카메라'],
+   ans:1,
+   exp:'안전벨트는 충돌 시 탑승자의 신체를 고정하여 사망·중상 위험을 절반 이상 줄이는 가장 기본적인 안전장치예요.'},
+  {id:15, cat:'land',
+   q:'철도 승강장에서 올바른 대기 방법은?',
+   opts:['노란 안전선 밖에서 대기','기차와 최대한 가까이 서기',
+         '노란 안전선 안쪽에서 대기','스마트폰을 보며 선 가장자리에 서기'],
+   ans:2,
+   exp:'기차가 진입할 때 강한 바람이 생기므로 반드시 노란 안전선 안쪽에서 대기해야 해요.'},
+  /* 수송 안전 — 해상 */
+  {id:16, cat:'sea',
+   q:'여객선에서 비상 탈출 시 가장 먼저 해야 할 행동은?',
+   opts:['귀중품 챙기기','구명조끼 착용','친구에게 전화하기','엘리베이터로 이동'],
+   ans:1,
+   exp:'비상 상황에서는 가장 먼저 구명조끼를 착용한 후 안내에 따라 침착하게 대피해야 해요.'},
+  {id:17, cat:'sea',
+   q:'이안류를 만났을 때 올바른 탈출 방법은?',
+   opts:['해안 쪽으로 곧장 헤엄치기','해안과 평행하게 헤엄쳐 이안류에서 벗어나기',
+         '물에 가만히 떠있기','빠르게 물속으로 잠수하기'],
+   ans:1,
+   exp:'이안류에 맞서 헤엄치면 체력이 소진됩니다. 해안과 평행 방향으로 헤엄쳐 이안류 흐름에서 빠져나와야 해요.'},
+  /* 수송 안전 — 항공 */
+  {id:18, cat:'air',
+   q:'비행기에서 비상 착수 시 구명조끼를 부풀려야 하는 시점은?',
+   opts:['기내에서 즉시','탈출 직전 좌석에서','항공기 밖으로 나온 후','승무원 지시 전'],
+   ans:2,
+   exp:'기내에서 구명조끼를 부풀리면 출구가 막혀 탈출이 어렵습니다. 반드시 항공기 밖으로 나온 후 부풀려야 해요.'},
+  /* 수송 안전 — 우주 */
+  {id:19, cat:'space',
+   q:'우주에서 우주인이 선외 활동(EVA) 시 가장 중요한 안전 장비는?',
+   opts:['선글라스','안전 줄(테더)','GPS 장치','산소 마스크만'],
+   ans:1,
+   exp:'우주 공간에서 안전 줄 없이 이동하면 우주 정거장과 분리되어 회수가 불가능해요. 안전 줄은 생명줄입니다.'},
+  /* 종합 */
+  {id:20, cat:'gen',
+   q:'수송기술의 발달 순서를 올바르게 나열한 것은?',
+   opts:['마차 → 자동차 → 기차 → 비행기',
+         '기차 → 마차 → 비행기 → 자동차',
+         '마차 → 기차 → 자동차 → 비행기',
+         '비행기 → 자동차 → 기차 → 마차'],
+   ans:2,
+   exp:'마차(고대) → 증기기관차(1804) → 자동차(1886) → 비행기(1903) 순으로 발달했어요.'},
+];
+
+/* ═══════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════ */
+let questions = [];
+let currentQ = 0;
+let correctCount = 0;
+let wrongCount = 0;
+const TOTAL = ALL_Q.length;
+
+/* ═══════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════ */
+function initGame() {
+  questions = [...ALL_Q].sort(() => Math.random() - 0.5);
+  currentQ = 0; correctCount = 0; wrongCount = 0;
+  document.getElementById('resultModal').classList.remove('show');
+  renderQ();
+}
+
+/* ═══════════════════════════════════════════════
+   RENDER
+═══════════════════════════════════════════════ */
+const CAT_COLOR = {land:'#e67e22',sea:'#2980b9',air:'#16a085',space:'#8e44ad',gen:'#3498db'};
+const CAT_LABEL = {land:'🛣️ 육상',sea:'🌊 해상',air:'✈️ 항공',space:'🚀 우주',gen:'📋 수송 일반'};
+const OPT_LABELS = ['①','②','③','④'];
+
+function renderQ() {
+  if (currentQ >= TOTAL) { showResult(); return; }
+  const q = questions[currentQ];
+  const done = currentQ;
+  const pct = Math.round(done / TOTAL * 100);
+  document.getElementById('hdrNum').textContent = `${done+1} / ${TOTAL}`;
+  document.getElementById('progTxt').textContent = `${pct}% 완료`;
+  document.getElementById('progScore').textContent = `정답 ${correctCount}  오답 ${wrongCount}`;
+  document.getElementById('progFill').style.width = pct + '%';
+
+  const accentColor = CAT_COLOR[q.cat];
+  const optsHtml = q.opts.map((o,i) => `
+    <button class="opt-btn" id="opt-${q.id}-${i}" onclick="choose(${q.id},${i})">
+      <div class="opt-inner">
+        <span class="opt-label" style="background:${accentColor}">${OPT_LABELS[i]}</span>
+        <span>${o}</span>
+      </div>
+    </button>`).join('');
+
+  document.getElementById('quizWrap').innerHTML = `
+  <div class="quiz-card">
+    <div class="qcard-top" style="border-top-color:${accentColor}">
+      <div class="qnum">
+        문제 ${done+1}
+        <span class="qtag qtag-${q.cat}">${CAT_LABEL[q.cat]}</span>
+      </div>
+      <div class="qtext" style="border-color:${accentColor}">${q.q}</div>
+    </div>
+    <div class="options">${optsHtml}</div>
+    <div class="qfb" id="qfb-${q.id}"></div>
+  </div>`;
+}
+
+/* ═══════════════════════════════════════════════
+   ANSWER
+═══════════════════════════════════════════════ */
+function choose(qid, chosenIdx) {
+  const q = questions.find(q => q.id === qid);
+  if (!q) return;
+
+  const isCorrect = chosenIdx === q.ans;
+  if (isCorrect) correctCount++; else wrongCount++;
+
+  // Disable all options
+  q.opts.forEach((_, i) => {
+    const btn = document.getElementById(`opt-${qid}-${i}`);
+    btn.disabled = true;
+    if (i === q.ans) btn.classList.add('show-answer');
+  });
+  const chosen = document.getElementById(`opt-${qid}-${chosenIdx}`);
+  chosen.classList.add(isCorrect ? 'selected-correct' : 'selected-wrong');
+
+  // Feedback
+  const fb = document.getElementById(`qfb-${qid}`);
+  fb.className = 'qfb ' + (isCorrect ? 'correct' : 'wrong');
+  fb.innerHTML = `
+    <strong>${isCorrect ? '✅ 정답!' : '❌ 오답!'}</strong>
+    &ensp;정답: <strong>${OPT_LABELS[q.ans]} ${q.opts[q.ans]}</strong><br>
+    <span style="font-size:0.85rem;color:#555;">${q.exp}</span>
+    <button class="next-btn" onclick="nextQ()">
+      ${currentQ + 1 >= TOTAL ? '결과 보기 →' : '다음 문제 →'}
+    </button>`;
+
+  // Update header
+  document.getElementById('progScore').textContent = `정답 ${correctCount}  오답 ${wrongCount}`;
+}
+
+function nextQ() {
+  currentQ++;
+  renderQ();
+}
+
+/* ═══════════════════════════════════════════════
+   RESULT
+═══════════════════════════════════════════════ */
+function showResult() {
+  const pct = Math.round(correctCount / TOTAL * 100);
+  let emoji, grade, color, msg;
+  if (pct === 100)    {emoji='🏆';grade='S+';color='#f39c12'; msg='수송기술 완벽 마스터! 모든 문제를 맞혔어요. 최고의 수송 전문가입니다!';}
+  else if (pct>=90)   {emoji='🥇';grade='A+';color='#27ae60'; msg='매우 훌륭해요! 수송기술의 이해와 안전 지식이 뛰어납니다.';}
+  else if (pct>=80)   {emoji='🥈';grade='A'; color='#2980b9'; msg='잘했어요! 핵심 내용을 잘 이해하고 있어요. 틀린 문제를 한 번 복습해 보세요.';}
+  else if (pct>=70)   {emoji='🥉';grade='B'; color='#16a085'; msg='괜찮아요! 기본기는 갖췄지만 아직 보완할 부분이 있어요.';}
+  else if (pct>=60)   {emoji='📚';grade='C'; color='#e67e22'; msg='조금 더 공부가 필요해요. 교재를 다시 읽고 재도전해 보세요!';}
+  else                {emoji='💪';grade='D'; color='#e74c3c'; msg='아직 부족해요. 홈 화면에서 내용을 꼼꼼히 공부한 후 다시 도전하세요!';}
+
+  // Category breakdown
+  const cats = {land:'🛣️ 육상',sea:'🌊 해상',air:'✈️ 항공',space:'🚀 우주',gen:'📋 일반'};
+  let barsHtml = '';
+  Object.keys(cats).forEach(c => {
+    const qs = questions.filter(q => q.cat === c);
+    if (!qs.length) return;
+    const corr = qs.filter(q => {
+      const chosen = document.getElementById(`opt-${q.id}-${q.ans}`);
+      return chosen && chosen.classList.contains('selected-correct') ||
+             chosen && chosen.classList.contains('show-answer') &&
+             !chosen.classList.contains('selected-wrong');
+    }).length;
+    // Actually compute from state
+    const pc = qs.length ? Math.round(corr/qs.length*100) : 0;
+    barsHtml += `<div class="m-bar-label">${cats[c]} ${corr}/${qs.length}</div>
+    <div class="m-bar-bg"><div class="m-bar-fill" style="width:${pc}%;background:${CAT_COLOR[c]}"></div></div>`;
+  });
+
+  document.getElementById('mEmoji').textContent = emoji;
+  document.getElementById('mTitle').textContent = '퀴즈 완료!';
+  document.getElementById('mGrade').innerHTML = `<span style="color:${color}">${grade} · ${pct}점</span>`;
+  document.getElementById('mStats').innerHTML = `
+    <div class="m-stat"><strong style="color:${color}">${correctCount}</strong><span>정답</span></div>
+    <div class="m-stat"><strong style="color:#e74c3c">${wrongCount}</strong><span>오답</span></div>
+    <div class="m-stat"><strong>${TOTAL}</strong><span>전체</span></div>`;
+  document.getElementById('mBars').innerHTML = barsHtml;
+  document.getElementById('mMsg').textContent = msg;
+
+  if (pct >= 80) launchStars();
+  document.getElementById('resultModal').classList.add('show');
+  // Animate bars
+  setTimeout(() => {
+    document.querySelectorAll('.m-bar-fill').forEach(b => {
+      b.style.transition = 'width 1s ease';
+    });
+  }, 100);
+}
+
+function launchStars() {
+  const em = ['🎉','⭐','🌟','✨','🎊','🏆','📝','✅'];
+  for (let i=0;i<40;i++){
+    setTimeout(()=>{
+      const s=document.createElement('div');s.className='star';
+      s.textContent=em[Math.floor(Math.random()*em.length)];
+      s.style.left=Math.random()*100+'vw';s.style.top='-30px';
+      s.style.animationDuration=(1.5+Math.random()*2)+'s';
+      document.body.appendChild(s);setTimeout(()=>s.remove(),3500);
+    },i*60);
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   NAV
+═══════════════════════════════════════════════ */
+function resetGame() { initGame(); }
+function goHome() {
+  const base = '<?= baseUrl ?>';
+  window.location.href = base;
+}
+
+/* START */
+initGame();
+</script>
+</body>
+</html>
